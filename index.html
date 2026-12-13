@@ -29,7 +29,7 @@
     .section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}.section-head h3{font:600 17px 'Playfair Display',serif;margin:0}
     .house-list{display:grid;gap:8px}.house-item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;text-align:left;color:var(--ivory);width:100%}.house-item strong{display:block;font-size:12px}.house-item span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
     .map-wrap{position:relative;min-width:0;background:var(--mapbg)}#map{height:100%;width:100%;z-index:1}
-    .map-tools{position:absolute;z-index:400;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.map-tools>*{pointer-events:auto}
+    .map-tools{position:absolute;z-index:400;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}.map-tools>*{pointer-events:auto}.map-tool-group{display:flex;align-items:center;gap:7px;min-width:0}.map-chip{white-space:nowrap}.map-zoom{width:40px;height:40px;padding:0;font-size:21px;font-weight:700;display:grid;place-items:center}.map-chip:active{transform:scale(.97)}
     .map-chip{background:var(--card);color:var(--ivory);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:11px;box-shadow:0 5px 18px #0003}
     .map-hint{position:absolute;z-index:400;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--ivory);padding:10px 14px;border-radius:30px;font-size:11px;white-space:nowrap;border:1px solid #45604e}
     .modal{display:none;position:fixed;inset:0;background:var(--overlay);z-index:1000;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}.dialog{background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 70px var(--shadow)}.dialog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.dialog h2{font:600 22px 'Playfair Display',serif;margin:0}.close{background:transparent;border:0;color:var(--ivory);font-size:24px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}
@@ -55,7 +55,7 @@
       <p class="notice">Tip: Press and hold on the map to place a new house pin. You can also paste a Google Maps link in the record form.</p>
     </aside>
     <section class="map-wrap">
-      <div class="map-tools"><button class="map-chip" id="boardToggle" type="button">☰ Information board</button><button class="map-chip" id="locateBtn">◎ My location</button></div>
+      <div class="map-tools"><div class="map-tool-group"><button class="map-chip map-zoom" id="zoomInBtn" type="button" aria-label="Zoom in">＋</button><button class="map-chip map-zoom" id="zoomOutBtn" type="button" aria-label="Zoom out">−</button><button class="map-chip" id="boardToggle" type="button">☰ Information</button></div><div class="map-tool-group"><button class="map-chip" id="layerToggle" type="button">▧ Satellite View</button><button class="map-chip" id="locateBtn" type="button">◎ My location</button></div></div>
       <div id="map"></div>
       <div class="map-hint">Press and hold on a location to add a house</div>
     </section>
@@ -99,7 +99,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbzSu12wZybhP_Bu8ipaPKI1PPIvE9k-kG-azArNqqgdLXSKJe2mjCA5fKPKpMub0mWr0Q/exec';
-const map = L.map('map',{zoomControl:true});
+const map = L.map('map',{zoomControl:false});
 const DEFAULT_FOCUS_POINTS = [
  [18.3473378,122.0758553],
  [18.3640088,122.0959893],
@@ -122,11 +122,11 @@ const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.
  maxZoom:19,attribution:'© OpenStreetMap contributors'
 });
 satelliteLayer.addTo(map);
-L.control.layers({'Satellite View':satelliteLayer,'Map View':streetLayer},null,{position:'topright',collapsed:false}).addTo(map);
+let currentMapLayer='satellite';
 const markers = L.layerGroup().addTo(map);
 let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
-$('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';setTimeout(()=>map.invalidateSize({pan:false,animate:false}),250);setTimeout(()=>map.invalidateSize({pan:false,animate:false}),600)});
+$('zoomInBtn').addEventListener('click',()=>map.zoomIn());\n$('zoomOutBtn').addEventListener('click',()=>map.zoomOut());\n$('layerToggle').addEventListener('click',()=>{\n if(currentMapLayer==='satellite'){map.removeLayer(satelliteLayer);streetLayer.addTo(map);currentMapLayer='street';$('layerToggle').textContent='▧ Map View';}\n else{map.removeLayer(streetLayer);satelliteLayer.addTo(map);currentMapLayer='satellite';$('layerToggle').textContent='▧ Satellite View';}\n});\n$('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';setTimeout(()=>map.invalidateSize({pan:false,animate:false}),250);setTimeout(()=>map.invalidateSize({pan:false,animate:false}),600)});
 const savedTheme=localStorage.getItem('hhmap-theme')||'light';
 document.documentElement.dataset.theme=savedTheme;
 function updateThemeButton(){$('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀ Light mode':'☾ Dark mode'}
