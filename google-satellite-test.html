@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Satellite Test — HOUSE-TO-HOUSE MAP</title>
+<style>
+:root{color-scheme:dark;--bg:#101b2b;--panel:#17263a;--ink:#f2e9d8;--muted:#b8c3d2;--accent:#d8bd83}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,sans-serif}
+header{padding:18px 16px 12px}h1{font-size:20px;margin:0 0 6px}p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.controls{padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;background:var(--panel)}
+input{flex:1;min-width:220px;padding:12px;border:1px solid #52627a;border-radius:8px;background:#0d1725;color:white;font-size:16px}
+button{padding:12px 16px;border:0;border-radius:8px;background:var(--accent);color:#17202c;font-weight:700}
+#status{padding:10px 16px;color:var(--muted);font-size:13px}
+#map{height:calc(100vh - 190px);min-height:420px;width:100%}
+.note{padding:12px 16px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+<h1>Google Satellite Test</h1>
+<p>Hiwalay na test page ito. Hindi nito babaguhin ang live map o house records.</p>
+</header>
+<div class="controls">
+<input id="key" type="password" autocomplete="off" placeholder="I-paste dito ang Google Maps Demo Key">
+<button id="load" type="button">Load Satellite Map</button>
+</div>
+<div id="status">Ilagay ang Demo Key at pindutin ang Load Satellite Map.</div>
+<div id="map"></div>
+<div class="note">Ang key ay hindi isinusulat sa page source o local storage. Iwasang ibahagi ang key. Demo Key is for testing/prototyping only.</div>
+<script>
+const statusEl=document.getElementById('status');
+document.getElementById('load').addEventListener('click',()=>{
+ const key=document.getElementById('key').value.trim();
+ if(!key){statusEl.textContent='Ilagay muna ang Demo Key.';return;}
+ if(window.google&&window.google.maps){statusEl.textContent='Naka-load na ang mapa. I-refresh ang page kung kailangan ng bagong key.';return;}
+ statusEl.textContent='Kinokonekta ang Google Maps…';
+ const old=document.getElementById('gmaps-script');if(old)old.remove();
+ const script=document.createElement('script');
+ script.id='gmaps-script';
+ script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&callback=initGoogleMap&v=weekly';
+ script.async=true;script.defer=true;
+ script.onerror=()=>{statusEl.textContent='Hindi ma-load ang Google Maps. Suriin ang key at internet connection.';};
+ document.head.appendChild(script);
+});
+window.initGoogleMap=()=>{
+ const center={lat:18.3473378,lng:122.0758553};
+ new google.maps.Map(document.getElementById('map'),{
+  center,zoom:18,mapTypeId:google.maps.MapTypeId.SATELLITE,
+  mapTypeControl:true,streetViewControl:false,fullscreenControl:true,
+  zoomControl:true
+ });
+ statusEl.textContent='Google Satellite loaded. I-zoom in at ikumpara ang linaw ng mga bubong.';
+};
+</script>
+</body>
+</html>
