@@ -142,7 +142,13 @@ let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
 $('zoomInBtn').addEventListener('click',()=>map.zoomIn());
 $('zoomOutBtn').addEventListener('click',()=>map.zoomOut());
-$('layerToggle').addEventListener('click',()=>{\n if(currentMapLayer==='street'){map.removeLayer(streetLayer);satelliteLayer.addTo(map);currentMapLayer='satellite';$('layerToggle').textContent='▧ Satellite View';}\n else{map.removeLayer(satelliteLayer);streetLayer.addTo(map);currentMapLayer='street';$('layerToggle').textContent='▧ Map View';}\n});
+$('layerToggle').addEventListener('click',()=>{
+ if(currentMapLayer==='street'){
+  map.removeLayer(streetLayer);satelliteLayer.addTo(map);currentMapLayer='satellite';$('layerToggle').textContent='▧ Satellite View';
+ } else {
+  map.removeLayer(satelliteLayer);streetLayer.addTo(map);currentMapLayer='street';$('layerToggle').textContent='▧ Map View';
+ }
+});
 $('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';requestAnimationFrame(()=>map.invalidateSize({pan:false,animate:false}));setTimeout(()=>map.invalidateSize({pan:false,animate:false}),300);setTimeout(()=>map.invalidateSize({pan:false,animate:false}),900)});
 const savedTheme=localStorage.getItem('hhmap-theme')||'light';
 document.documentElement.dataset.theme=savedTheme;
