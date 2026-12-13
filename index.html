@@ -106,7 +106,16 @@ const DEFAULT_FOCUS_POINTS = [
  [18.2911523,122.1588885],
  [18.2878241,122.1041184]
 ];
+// Use the device's current location as the opening map focus.
+// If permission is denied or location is unavailable, retain the territory overview.
 map.fitBounds(L.latLngBounds(DEFAULT_FOCUS_POINTS),{padding:[28,28],maxZoom:13});
+if(navigator.geolocation){
+ navigator.geolocation.getCurrentPosition(
+  position=>map.setView([position.coords.latitude,position.coords.longitude],16),
+  error=>console.info('Current location unavailable; showing the territory overview.',error),
+  {enableHighAccuracy:true,timeout:12000,maximumAge:60000}
+ );
+}
 function refreshMapSize(){
  requestAnimationFrame(()=>map.invalidateSize({pan:false,animate:false}));
  setTimeout(()=>map.invalidateSize({pan:false,animate:false}),250);
@@ -122,9 +131,9 @@ const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/
 const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
  maxZoom:19,attribution:'© OpenStreetMap contributors'
 });
-// Start with the standard street map for reliable tile availability.
+// Start with satellite imagery; fall back to street map only if satellite tiles fail.
 let satelliteFallbackUsed=false;
-streetLayer.addTo(map);
+satelliteLayer.addTo(map);
 satelliteLayer.on('tileerror',()=>{
  if(!satelliteFallbackUsed && map.hasLayer(satelliteLayer)){
   satelliteFallbackUsed=true;
@@ -132,11 +141,11 @@ satelliteLayer.on('tileerror',()=>{
   streetLayer.addTo(map);
   currentMapLayer='street';
   const layerButton=document.getElementById('layerToggle');
-  if(layerButton)layerButton.textContent='▧ Map View';
+  if(layerButton)layerButton.textContent='▧ Satellite View';
   console.warn('Satellite tiles unavailable; switched to OpenStreetMap.');
  }
 });
-let currentMapLayer='street';
+let currentMapLayer='satellite';
 const markers = L.layerGroup().addTo(map);
 let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
@@ -162,7 +171,7 @@ function applyTheme(theme){
  Object.entries(THEME_PALETTES[selected]).forEach(([name,value])=>root.style.setProperty(name,value));
  $('themeToggle').textContent=selected==='dark'?'☀ Light mode':'☾ Dark mode';
 }
-const savedTheme=localStorage.getItem('hhmap-theme')||'light';
+const savedTheme=localStorage.getItem('hhmap-theme')||'dark';
 applyTheme(savedTheme);
 $('themeToggle').addEventListener('click',()=>{
  const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
