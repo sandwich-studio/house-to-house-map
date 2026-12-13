@@ -214,10 +214,32 @@ $('visitForm').onsubmit=async e=>{
  e.preventDefault();try{const r=await api('addVisit',{territory:$('visitTerritory').value,houseId:$('visitHouseId').value,date:$('visitDate').value,publisher:$('publisher').value,notes:$('visitNotes').value,remarks:$('visitRemarks').value});if(!r||r.success===false)throw new Error(r?.message||'Visit save failed');alert('Visit record added.');$('visitForm').reset();$('visitDate').value=new Date().toISOString().slice(0,10);await loadHouses()}catch(err){alert('Hindi naidagdag ang visit: '+err.message)}
 };
 $('locateBtn').onclick=()=>{if(!navigator.geolocation){alert('Location is not supported on this device.');return}navigator.geolocation.getCurrentPosition(pos=>map.setView([pos.coords.latitude,pos.coords.longitude],16),()=>alert('Allow location access in your browser settings.'))};
-function startHold(e){if(e.target.closest('.leaflet-control'))return;const p=e.latlng;holdTimer=setTimeout(()=>{openHouseModal(p.lat,p.lng)},650)}
-function cancelHold(){if(holdTimer){clearTimeout(holdTimer);holdTimer=null}}
-map.on('mousedown',startHold);map.on('mouseup',cancelHold);map.on('mousemove',cancelHold);
-map.on('touchstart',startHold);map.on('touchend',cancelHold);map.on('touchmove',cancelHold);
+let holdStartPoint=null;
+const mapContainer=map.getContainer();
+function clearMapHold(){
+ if(holdTimer){clearTimeout(holdTimer);holdTimer=null}
+ holdStartPoint=null;
+}
+mapContainer.addEventListener('pointerdown',event=>{
+ if(event.target.closest('.leaflet-control')||event.button!==0)return;
+ clearMapHold();
+ const rect=mapContainer.getBoundingClientRect();
+ holdStartPoint={x:event.clientX,y:event.clientY,latlng:map.containerPointToLatLng([event.clientX-rect.left,event.clientY-rect.top])};
+ holdTimer=setTimeout(()=>{
+  if(holdStartPoint){
+   const point=holdStartPoint.latlng;
+   clearMapHold();
+   openHouseModal(point.lat,point.lng);
+  }
+ },800);
+});
+mapContainer.addEventListener('pointermove',event=>{
+ if(!holdStartPoint)return;
+ const dx=event.clientX-holdStartPoint.x,dy=event.clientY-holdStartPoint.y;
+ if(Math.hypot(dx,dy)>14)clearMapHold();
+});
+['pointerup','pointercancel','pointerleave'].forEach(type=>mapContainer.addEventListener(type,clearMapHold));
+
 loadHouses();
 </script>
 </body>
