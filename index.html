@@ -170,7 +170,7 @@ function jsonp(params){
   script.src=API_URL+'?'+query.toString();document.body.appendChild(script);
  });
 }
-async function api(action,values={}){return jsonp({action,...values})}
+async function api(action,values={}){return jsonp({action,data:JSON.stringify(values)})}
 function normaliseHouse(h){
  return {...h,houseId:h.houseId||h.HouseID||h.id||'',name:h.name||h.householder||h.Householder||h.Name||'Unnamed householder',
  territory:String(h.territory||h.Territory||'1'),latitude:Number(h.latitude||h.Latitude||0),longitude:Number(h.longitude||h.Longitude||0),
@@ -245,8 +245,8 @@ $('mapLink').addEventListener('change',()=>{
 });
 $('houseForm').onsubmit=async e=>{
  e.preventDefault();const btn=$('saveHouseBtn');btn.disabled=true;btn.textContent='Saving…';
- const data={territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value==='Others'?$('otherOccupation').value:$('occupation').value,mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,generalRemarks:$('generalRemarks').value};
- try{const r=await api('saveHouse',data);if(!r||r.success===false)throw new Error(r?.message||'Save failed');closeHouseModal();await loadHouses();setStatus('Householder saved')}
+ const data={territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value,otherOccupation:$('occupation').value==='Others'?$('otherOccupation').value:'',mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,remarks:$('generalRemarks').value,generalRemarks:$('generalRemarks').value};
+ try{const r=await api('saveHouse',data);if(!r||r.success===false)throw new Error(r?.error||r?.message||'Save failed');closeHouseModal();await loadHouses();setStatus('Householder saved')}
  catch(err){alert('Hindi na-save ang record: '+err.message);console.error(err)}
  finally{btn.disabled=false;btn.textContent='Save Householder'}
 };
@@ -260,7 +260,7 @@ function showDetails(h){
 }
 $('closeDetail').onclick=()=>$('detailModal').classList.remove('open');
 $('visitForm').onsubmit=async e=>{
- e.preventDefault();try{const r=await api('addVisit',{territory:$('visitTerritory').value,houseId:$('visitHouseId').value,date:$('visitDate').value,publisher:$('publisher').value,notes:$('visitNotes').value,remarks:$('visitRemarks').value});if(!r||r.success===false)throw new Error(r?.message||'Visit save failed');alert('Visit record added.');$('visitForm').reset();$('visitDate').value=new Date().toISOString().slice(0,10);await loadHouses()}catch(err){alert('Hindi naidagdag ang visit: '+err.message)}
+ e.preventDefault();try{const r=await api('addVisit',{territory:$('visitTerritory').value,houseId:$('visitHouseId').value,date:$('visitDate').value,publisher:$('publisher').value,notes:$('visitNotes').value,remarks:$('visitRemarks').value});if(!r||r.success===false)throw new Error(r?.error||r?.message||'Visit save failed');alert('Visit record added.');$('visitForm').reset();$('visitDate').value=new Date().toISOString().slice(0,10);await loadHouses()}catch(err){alert('Hindi naidagdag ang visit: '+err.message)}
 };
 $('locateBtn').onclick=()=>{if(!navigator.geolocation){alert('Location is not supported on this device.');return}navigator.geolocation.getCurrentPosition(pos=>map.setView([pos.coords.latitude,pos.coords.longitude],16),()=>alert('Allow location access in your browser settings.'))};
 let holdStartPoint=null;
