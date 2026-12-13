@@ -150,13 +150,24 @@ $('layerToggle').addEventListener('click',()=>{
  }
 });
 $('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';requestAnimationFrame(()=>map.invalidateSize({pan:false,animate:false}));setTimeout(()=>map.invalidateSize({pan:false,animate:false}),300);setTimeout(()=>map.invalidateSize({pan:false,animate:false}),900)});
+const THEME_PALETTES={
+ light:{'--bg':'#f3ead8','--panel':'#e9ddc8','--panel2':'#dfd0b7','--line':'#c8b99e','--gold':'#315a83','--ivory':'#24496f','--muted':'#657b91','--green':'#315f55','--danger':'#a34f48','--field':'#f8f1e4','--card':'#f4ecdd','--header':'#e8dcc5','--mapbg':'#e5dccb','--overlay':'#24496f55','--shadow':'#24496f22'},
+ dark:{'--bg':'#101a27','--panel':'#172638','--panel2':'#20364b','--line':'#354e66','--gold':'#c6ad83','--ivory':'#eee4d2','--muted':'#b0bdca','--green':'#9dbda9','--danger':'#e09b8e','--field':'#111e2c','--card':'#1d3043','--header':'#142235','--mapbg':'#18283a','--overlay':'#050d18bb','--shadow':'#0008'}
+};
+function applyTheme(theme){
+ const selected=theme==='dark'?'dark':'light';
+ const root=document.documentElement;
+ root.dataset.theme=selected;
+ root.style.colorScheme=selected;
+ Object.entries(THEME_PALETTES[selected]).forEach(([name,value])=>root.style.setProperty(name,value));
+ $('themeToggle').textContent=selected==='dark'?'☀ Light mode':'☾ Dark mode';
+}
 const savedTheme=localStorage.getItem('hhmap-theme')||'light';
-document.documentElement.dataset.theme=savedTheme;
-function updateThemeButton(){$('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀ Light mode':'☾ Dark mode'}
-updateThemeButton();
+applyTheme(savedTheme);
 $('themeToggle').addEventListener('click',()=>{
  const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
- document.documentElement.dataset.theme=next;localStorage.setItem('hhmap-theme',next);updateThemeButton();
+ applyTheme(next);
+ try{localStorage.setItem('hhmap-theme',next)}catch(error){console.warn('Theme preference could not be saved.',error)}
 });
 function setStatus(text,ok=true){$('connectionStatus').textContent=(ok?'● ':'○ ')+text;$('connectionStatus').style.color=ok?'#315f55':'#a34f48'}
 function jsonp(params){
