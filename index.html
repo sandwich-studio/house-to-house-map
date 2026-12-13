@@ -179,10 +179,36 @@ function renderHouses(){
  if(!houses.length)list.innerHTML='<div class="empty">No householder records found for this view.</div>';
  $('totalCount').textContent=houses.length;
 }
+// Territory polygons supplied by the user. Overlaps/shared edges use priority 1 through 9.
+const TERRITORY_POLYGONS={
+1:[[18.3074701,122.1091080],[18.3048160,122.1095576],[18.3080545,122.1206023],[18.3032690,122.1187056]],
+2:[[18.3116239,122.1013330],[18.3115488,122.1102265],[18.3081643,122.1107706],[18.3074701,122.1091080],[18.3048160,122.1095576],[18.2894486,122.1100428],[18.2871084,122.1040745],[18.3155230,122.0962093]],
+3:[[18.3155230,122.0962093],[18.3116239,122.1013330],[18.3113916,122.1215531],[18.3235193,122.1251503],[18.3332618,122.1143903],[18.3291269,122.1080019],[18.3258500,122.1016830]],
+4:[[18.3476242,122.0953272],[18.3459312,122.0899953],[18.3417330,122.0930862],[18.3426037,122.0953359],[18.3428640,122.0956658],[18.3441102,122.0968979],[18.3456864,122.0985934],[18.3480356,122.0967494]],
+5:[[18.3417330,122.0930862],[18.3426037,122.0953359],[18.3428640,122.0956658],[18.3441102,122.0968979],[18.3456864,122.0985934],[18.3388875,122.1007405],[18.3446394,122.1068546],[18.3351522,122.0966106],[18.3407381,122.0916388]],
+6:[[18.3446394,122.1068546],[18.3388875,122.1007405],[18.3351522,122.0966106],[18.3258500,122.1016830],[18.3291269,122.1080019],[18.3332618,122.1143903]],
+7:[[18.3480356,122.0967494],[18.3476242,122.0953272],[18.3459312,122.0899953],[18.3544457,122.0990511],[18.3527359,122.0965975],[18.3512561,122.0936276],[18.3506314,122.0923073],[18.3493296,122.0896560],[18.3484493,122.0877744],[18.3483478,122.0876091],[18.3479106,122.0876795],[18.3474176,122.0872369],[18.3408221,122.0812097],[18.3405590,122.0882931],[18.3417330,122.0930862],[18.3485741,122.0794431]],
+8:[[18.3544457,122.0990511],[18.3527359,122.0965975],[18.3512561,122.0936276],[18.3506314,122.0923073],[18.3493296,122.0896560],[18.3484493,122.0877744],[18.3486839,122.0876269],[18.3486043,122.0871840],[18.3488284,122.0850285],[18.3512634,122.0811973],[18.3586289,122.0828324],[18.3625527,122.0911057]],
+9:[[18.3484493,122.0877744],[18.3483478,122.0876091],[18.3479106,122.0876795],[18.3474176,122.0872369],[18.3408221,122.0812097],[18.3486839,122.0876269],[18.3486043,122.0871840],[18.3488284,122.0850285],[18.3485741,122.0794431],[18.3488217,122.0787618],[18.3476242,122.0796158],[18.3468050,122.0790696],[18.3459286,122.0798464],[18.3454560,122.0801757],[18.3432303,122.0804402],[18.3409148,122.0810333]]
+};
+function pointInTerritory(lat,lng,poly){
+ let inside=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const a=poly[i],b=poly[j];
+  if(((a[0]>lat)!==(b[0]>lat))&&(lng<(b[1]-a[1])*(lat-a[0])/(b[0]-a[0])+a[1]))inside=!inside;
+ }
+ return inside;
+}
+function detectTerritory(lat,lng){
+ if(!Number.isFinite(lat)||!Number.isFinite(lng))return '';
+ for(let n=1;n<=9;n++)if(pointInTerritory(lat,lng,TERRITORY_POLYGONS[n]))return String(n);
+ return '';
+}
 function openHouseModal(lat,lng){
  pendingPin={lat,lng};$('houseForm').reset();$('latitude').value=lat||'';$('longitude').value=lng||'';
- $('coordinateDisplay').value=lat&&lng?lat.toFixed(5)+', '+lng.toFixed(5):'No pin selected';
- $('territory').value=$('territoryFilter').value==='ALL'?'1':$('territoryFilter').value;
+ $('coordinateDisplay').value=lat!==null&&lng!==null?lat.toFixed(5)+', '+lng.toFixed(5):'No pin selected';
+ const detected=lat!==null&&lng!==null?detectTerritory(lat,lng):'';
+ $('territory').value=detected||($('territoryFilter').value==='ALL'?'1':$('territoryFilter').value);
  $('modalTitle').textContent='New Householder';$('houseModal').classList.add('open');
 }
 function closeHouseModal(){$('houseModal').classList.remove('open')}
@@ -192,7 +218,7 @@ $('territoryFilter').onchange=loadHouses;$('refreshBtn').onclick=loadHouses;
 $('occupation').onchange=()=>{$('otherOccupationField').hidden=$('occupation').value!=='Others'};
 $('mapLink').addEventListener('change',()=>{
  const value=$('mapLink').value.trim();const match=value.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||value.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/)||value.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
- if(match){const lat=Number(match[1]),lng=Number(match[2]);$('latitude').value=lat;$('longitude').value=lng;$('coordinateDisplay').value=lat.toFixed(5)+', '+lng.toFixed(5);map.setView([lat,lng],17);pendingPin={lat,lng}}
+ if(match){const lat=Number(match[1]),lng=Number(match[2]);$('latitude').value=lat;$('longitude').value=lng;$('coordinateDisplay').value=lat.toFixed(5)+', '+lng.toFixed(5);const detected=detectTerritory(lat,lng);if(detected)$('territory').value=detected;map.setView([lat,lng],17);pendingPin={lat,lng}}
 });
 $('houseForm').onsubmit=async e=>{
  e.preventDefault();const btn=$('saveHouseBtn');btn.disabled=true;btn.textContent='Saving…';
