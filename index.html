@@ -289,7 +289,15 @@ async function showDetails(h){
   $('detailBody').innerHTML='';
   const lines=[['Gender',full.gender],['Civil status',full.civilStatus],['Occupation',full.occupation],['Territory','Territory '+full.territory],['General remarks',full.remarks||full.generalRemarks]];
   lines.forEach(([k,v])=>{if(v){const p=document.createElement('p');p.className='notice';p.textContent=k+': '+v;$('detailBody').appendChild(p)}});
-  if(full.mapLink){const a=document.createElement('a');a.href=full.mapLink;a.target='_blank';a.rel='noopener';a.textContent='Open Google Maps location';a.style.color='var(--gold)';$('detailBody').appendChild(a)}
+  const savedMapLink=String(full.mapLink||h.mapLink||'').trim();
+  const pinLat=Number(full.latitude||h.latitude),pinLng=Number(full.longitude||h.longitude);
+  const googleMapsLink=savedMapLink||((Number.isFinite(pinLat)&&Number.isFinite(pinLng)&&(pinLat!==0||pinLng!==0))?('https://www.google.com/maps?q='+encodeURIComponent(pinLat+','+pinLng)):'');
+  if(googleMapsLink){
+   const mapLinkWrap=document.createElement('p');mapLinkWrap.className='notice';
+   const mapLinkLabel=document.createElement('strong');mapLinkLabel.textContent='Google Maps: ';mapLinkWrap.appendChild(mapLinkLabel);
+   const a=document.createElement('a');a.href=googleMapsLink;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open Google Maps location';a.style.color='var(--gold)';a.style.textDecoration='underline';mapLinkWrap.appendChild(a);
+   $('detailBody').appendChild(mapLinkWrap);
+  }
   const visits=response.visits||[];
   if(visits.length){
    visits.slice().reverse().forEach((v,index)=>{
