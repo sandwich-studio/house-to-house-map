@@ -122,12 +122,25 @@ const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/
 const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
  maxZoom:19,attribution:'© OpenStreetMap contributors'
 });
-satelliteLayer.addTo(map);
-let currentMapLayer='satellite';
+// Start with the standard street map for reliable tile availability.
+let satelliteFallbackUsed=false;
+streetLayer.addTo(map);
+satelliteLayer.on('tileerror',()=>{
+ if(!satelliteFallbackUsed && map.hasLayer(satelliteLayer)){
+  satelliteFallbackUsed=true;
+  map.removeLayer(satelliteLayer);
+  streetLayer.addTo(map);
+  currentMapLayer='street';
+  const layerButton=document.getElementById('layerToggle');
+  if(layerButton)layerButton.textContent='▧ Map View';
+  console.warn('Satellite tiles unavailable; switched to OpenStreetMap.');
+ }
+});
+let currentMapLayer='street';
 const markers = L.layerGroup().addTo(map);
 let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
-$('zoomInBtn').addEventListener('click',()=>map.zoomIn());\n$('zoomOutBtn').addEventListener('click',()=>map.zoomOut());\n$('layerToggle').addEventListener('click',()=>{\n if(currentMapLayer==='satellite'){map.removeLayer(satelliteLayer);streetLayer.addTo(map);currentMapLayer='street';$('layerToggle').textContent='▧ Map View';}\n else{map.removeLayer(streetLayer);satelliteLayer.addTo(map);currentMapLayer='satellite';$('layerToggle').textContent='▧ Satellite View';}\n});\n$('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';requestAnimationFrame(()=>map.invalidateSize({pan:false,animate:false}));setTimeout(()=>map.invalidateSize({pan:false,animate:false}),300);setTimeout(()=>map.invalidateSize({pan:false,animate:false}),900)});
+$('zoomInBtn').addEventListener('click',()=>map.zoomIn());\n$('zoomOutBtn').addEventListener('click',()=>map.zoomOut());\n$('layerToggle').addEventListener('click',()=>{\n if(currentMapLayer==='street'){map.removeLayer(streetLayer);satelliteLayer.addTo(map);currentMapLayer='satellite';$('layerToggle').textContent='▧ Satellite View';}\n else{map.removeLayer(satelliteLayer);streetLayer.addTo(map);currentMapLayer='street';$('layerToggle').textContent='▧ Map View';}\n});\n$('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';requestAnimationFrame(()=>map.invalidateSize({pan:false,animate:false}));setTimeout(()=>map.invalidateSize({pan:false,animate:false}),300);setTimeout(()=>map.invalidateSize({pan:false,animate:false}),900)});
 const savedTheme=localStorage.getItem('hhmap-theme')||'light';
 document.documentElement.dataset.theme=savedTheme;
 function updateThemeButton(){$('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀ Light mode':'☾ Dark mode'}
