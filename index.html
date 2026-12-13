@@ -107,7 +107,14 @@ const DEFAULT_FOCUS_POINTS = [
  [18.2878241,122.1041184]
 ];
 map.fitBounds(L.latLngBounds(DEFAULT_FOCUS_POINTS),{padding:[28,28],maxZoom:13});
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+ maxZoom:19,attribution:'Tiles © Esri'
+});
+const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+ maxZoom:19,attribution:'© OpenStreetMap contributors'
+});
+satelliteLayer.addTo(map);
+L.control.layers({'Satellite View':satelliteLayer,'Map View':streetLayer},null,{position:'topright',collapsed:false}).addTo(map);
 const markers = L.layerGroup().addTo(map);
 let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
