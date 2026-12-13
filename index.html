@@ -131,18 +131,21 @@ const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/
 const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
  maxZoom:19,attribution:'© OpenStreetMap contributors'
 });
-// Start with satellite imagery; fall back to street map only if satellite tiles fail.
+// Start with satellite imagery. Ignore occasional missing tiles; only fall back
+// when repeated tile failures indicate the imagery service is unavailable.
 let satelliteFallbackUsed=false;
+let satelliteTileErrors=0;
 satelliteLayer.addTo(map);
 satelliteLayer.on('tileerror',()=>{
- if(!satelliteFallbackUsed && map.hasLayer(satelliteLayer)){
+ satelliteTileErrors++;
+ if(satelliteTileErrors>=12 && !satelliteFallbackUsed && map.hasLayer(satelliteLayer)){
   satelliteFallbackUsed=true;
   map.removeLayer(satelliteLayer);
   streetLayer.addTo(map);
   currentMapLayer='street';
   const layerButton=document.getElementById('layerToggle');
   if(layerButton)layerButton.textContent='▧ Satellite View';
-  console.warn('Satellite tiles unavailable; switched to OpenStreetMap.');
+  console.warn('Satellite imagery repeatedly failed to load; switched to OpenStreetMap.');
  }
 });
 let currentMapLayer='satellite';
