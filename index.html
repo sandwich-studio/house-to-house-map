@@ -107,6 +107,14 @@ const DEFAULT_FOCUS_POINTS = [
  [18.2878241,122.1041184]
 ];
 map.fitBounds(L.latLngBounds(DEFAULT_FOCUS_POINTS),{padding:[28,28],maxZoom:13});
+function refreshMapSize(){
+ setTimeout(()=>map.invalidateSize({pan:false,animate:false}),150);
+ setTimeout(()=>map.invalidateSize({pan:false,animate:false}),500);
+}
+window.addEventListener('load',refreshMapSize);
+window.addEventListener('resize',refreshMapSize);
+window.addEventListener('orientationchange',refreshMapSize);
+refreshMapSize();
 const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
  maxZoom:19,maxNativeZoom:17,attribution:'Tiles © Esri'
 });
@@ -118,7 +126,7 @@ L.control.layers({'Satellite View':satelliteLayer,'Map View':streetLayer},null,{
 const markers = L.layerGroup().addTo(map);
 let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
-$('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';setTimeout(()=>map.invalidateSize(),250)});
+$('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';setTimeout(()=>map.invalidateSize({pan:false,animate:false}),250);setTimeout(()=>map.invalidateSize({pan:false,animate:false}),600)});
 const savedTheme=localStorage.getItem('hhmap-theme')||'light';
 document.documentElement.dataset.theme=savedTheme;
 function updateThemeButton(){$('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀ Light mode':'☾ Dark mode'}
