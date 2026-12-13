@@ -9,11 +9,11 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    :root{--bg:#f3ead8;--panel:#e9ddc8;--panel2:#dfd0b7;--line:#c8b99e;--gold:#315a83;--ivory:#24496f;--muted:#657b91;--green:#315f55;--danger:#a34f48}
+    :root{color-scheme:light;--bg:#f3ead8;--panel:#e9ddc8;--panel2:#dfd0b7;--line:#c8b99e;--gold:#315a83;--ivory:#24496f;--muted:#657b91;--green:#315f55;--danger:#a34f48;--field:#f8f1e4;--card:#f4ecdd;--header:#e8dcc5;--mapbg:#e5dccb;--overlay:#24496f55;--shadow:#24496f22}\n    :root[data-theme='dark']{color-scheme:dark;--bg:#101a27;--panel:#172638;--panel2:#20364b;--line:#354e66;--gold:#c6ad83;--ivory:#eee4d2;--muted:#b0bdca;--green:#9dbda9;--danger:#e09b8e;--field:#111e2c;--card:#1d3043;--header:#142235;--mapbg:#18283a;--overlay:#050d18bb;--shadow:#0008}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ivory);font-family:'DM Sans',sans-serif}
     button,input,select,textarea{font:inherit}button{cursor:pointer}
     .app{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
-    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;background:#e8dcc5;border-bottom:1px solid var(--line);z-index:500}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;background:var(--header);border-bottom:1px solid var(--line);z-index:500}
     .brand{display:flex;align-items:center;gap:12px}.brand-mark{width:40px;height:40px;border:1px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font-size:21px}
     .brand h1{font:700 19px 'Playfair Display',serif;letter-spacing:.8px;margin:0}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.4px;margin-top:3px}
     .header-right{display:flex;align-items:center;gap:10px}.status{font-size:11px;color:var(--green);border:1px solid var(--line);border-radius:30px;padding:7px 10px}
@@ -23,16 +23,16 @@
     .intro h2{font:600 25px 'Playfair Display',serif;margin:0 0 7px}.intro p{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 18px}
     .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:20px}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}.stat strong{font:700 23px 'Playfair Display',serif;color:var(--gold);display:block}.stat span{font-size:10px;color:var(--muted);letter-spacing:.6px}
     label{display:block;color:var(--muted);font-size:11px;margin:0 0 6px}
-    input,select,textarea{width:100%;background:#f8f1e4;color:var(--ivory);border:1px solid var(--line);border-radius:9px;padding:11px 12px;outline:none}
+    input,select,textarea{width:100%;background:var(--field);color:var(--ivory);border:1px solid var(--line);border-radius:9px;padding:11px 12px;outline:none}
     input:focus,select:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:75px;resize:vertical}
     .field{margin-bottom:12px}.btn{border:1px solid var(--gold);background:var(--gold);color:#f8f1e4;padding:10px 14px;border-radius:9px;font-weight:700;font-size:12px}.btn.secondary{background:transparent;color:var(--ivory);border-color:var(--line)}.btn.full{width:100%}
     .section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}.section-head h3{font:600 17px 'Playfair Display',serif;margin:0}
-    .house-list{display:grid;gap:8px}.house-item{background:#f4ecdd;border:1px solid var(--line);border-radius:10px;padding:11px;text-align:left;color:var(--ivory);width:100%}.house-item strong{display:block;font-size:12px}.house-item span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
-    .map-wrap{position:relative;min-width:0;background:#e5dccb}#map{height:100%;width:100%;z-index:1}
+    .house-list{display:grid;gap:8px}.house-item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;text-align:left;color:var(--ivory);width:100%}.house-item strong{display:block;font-size:12px}.house-item span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+    .map-wrap{position:relative;min-width:0;background:var(--mapbg)}#map{height:100%;width:100%;z-index:1}
     .map-tools{position:absolute;z-index:400;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.map-tools>*{pointer-events:auto}
-    .map-chip{background:#f4ecdd;color:var(--ivory);border:1px solid #45604e;border-radius:10px;padding:10px 12px;font-size:11px;box-shadow:0 5px 18px #0003}
-    .map-hint{position:absolute;z-index:400;bottom:18px;left:50%;transform:translateX(-50%);background:#f4ecdd;color:var(--ivory);padding:10px 14px;border-radius:30px;font-size:11px;white-space:nowrap;border:1px solid #45604e}
-    .modal{display:none;position:fixed;inset:0;background:#24496f55;z-index:1000;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}.dialog{background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 70px #24496f22}.dialog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.dialog h2{font:600 22px 'Playfair Display',serif;margin:0}.close{background:transparent;border:0;color:var(--ivory);font-size:24px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}
+    .map-chip{background:var(--card);color:var(--ivory);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:11px;box-shadow:0 5px 18px #0003}
+    .map-hint{position:absolute;z-index:400;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--ivory);padding:10px 14px;border-radius:30px;font-size:11px;white-space:nowrap;border:1px solid #45604e}
+    .modal{display:none;position:fixed;inset:0;background:var(--overlay);z-index:1000;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}.dialog{background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 70px var(--shadow)}.dialog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.dialog h2{font:600 22px 'Playfair Display',serif;margin:0}.close{background:transparent;border:0;color:var(--ivory);font-size:24px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}
     .notice{font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 14px}.empty{color:var(--muted);font-size:12px;padding:14px;border:1px dashed var(--line);border-radius:10px;text-align:center}
     @media(max-width:800px){.layout{grid-template-columns:1fr;grid-template-rows:auto 54vh;height:auto;min-height:calc(100vh - 73px)}aside{border-right:0;border-bottom:1px solid var(--line);padding:15px}.intro p{margin-bottom:12px}.stats{margin-bottom:12px}.map-wrap{min-height:54vh}.map-hint{font-size:10px;bottom:12px}.house-list{grid-template-columns:1fr 1fr}}
     @media(max-width:460px){header{padding:12px}.brand h1{font-size:16px}.brand-mark{width:35px;height:35px}.status{font-size:10px}.grid2{grid-template-columns:1fr}.house-list{grid-template-columns:1fr}}
@@ -42,7 +42,7 @@
 <div class="app">
   <header>
     <div class="brand"><div class="brand-mark">⌖</div><div><h1>HOUSE-TO-HOUSE MAP</h1><small>TERRITORY RECORD SYSTEM</small></div></div>
-    <div class="header-right"><span class="status" id="connectionStatus">● Connecting…</span></div>
+    <div class="header-right"><button class="map-chip" id="themeToggle" type="button" aria-label="Toggle light and dark mode">☾ Dark mode</button><span class="status" id="connectionStatus">● Connecting…</span></div>
   </header>
   <main class="layout">
     <aside>
@@ -104,6 +104,14 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,att
 const markers = L.layerGroup().addTo(map);
 let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
+const savedTheme=localStorage.getItem('hhmap-theme')||'light';
+document.documentElement.dataset.theme=savedTheme;
+function updateThemeButton(){$('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀ Light mode':'☾ Dark mode'}
+updateThemeButton();
+$('themeToggle').addEventListener('click',()=>{
+ const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ document.documentElement.dataset.theme=next;localStorage.setItem('hhmap-theme',next);updateThemeButton();
+});
 function setStatus(text,ok=true){$('connectionStatus').textContent=(ok?'● ':'○ ')+text;$('connectionStatus').style.color=ok?'#315f55':'#a34f48'}
 function jsonp(params){
  return new Promise((resolve,reject)=>{
