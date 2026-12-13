@@ -173,7 +173,7 @@ $('mapLink').addEventListener('change',()=>{
 });
 $('houseForm').onsubmit=async e=>{
  e.preventDefault();const btn=$('saveHouseBtn');btn.disabled=true;btn.textContent='Saving…';
- const data={territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value==='Others'?$ ('otherOccupation').value:$('occupation').value,mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,generalRemarks:$('generalRemarks').value};
+ const data={territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value==='Others'?$('otherOccupation').value:$('occupation').value,mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,generalRemarks:$('generalRemarks').value};
  try{const r=await api('saveHouse',data);if(!r||r.success===false)throw new Error(r?.message||'Save failed');closeHouseModal();await loadHouses();setStatus('Householder saved')}
  catch(err){alert('Hindi na-save ang record: '+err.message);console.error(err)}
  finally{btn.disabled=false;btn.textContent='Save Householder'}
