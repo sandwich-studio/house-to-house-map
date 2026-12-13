@@ -17,7 +17,7 @@
     .brand{display:flex;align-items:center;gap:12px}.brand-mark{width:40px;height:40px;border:1px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font-size:21px}
     .brand h1{font:700 19px 'Playfair Display',serif;letter-spacing:.8px;margin:0}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.4px;margin-top:3px}
     .header-right{display:flex;align-items:center;gap:10px}.status{font-size:11px;color:var(--green);border:1px solid var(--line);border-radius:30px;padding:7px 10px}
-    .layout{display:grid;grid-template-columns:340px 1fr;min-height:0;height:calc(100vh - 73px)}
+    .layout{display:grid;grid-template-columns:340px 1fr;min-height:0;height:calc(100vh - 73px)}.layout.board-collapsed{grid-template-columns:0 1fr}.layout.board-collapsed aside{display:none}
     aside{background:var(--panel);border-right:1px solid var(--line);padding:18px;overflow:auto}
     .eyebrow{font-size:10px;letter-spacing:1.7px;color:var(--gold);text-transform:uppercase;margin:0 0 10px}
     .intro h2{font:600 25px 'Playfair Display',serif;margin:0 0 7px}.intro p{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 18px}
@@ -34,7 +34,7 @@
     .map-hint{position:absolute;z-index:400;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--ivory);padding:10px 14px;border-radius:30px;font-size:11px;white-space:nowrap;border:1px solid #45604e}
     .modal{display:none;position:fixed;inset:0;background:var(--overlay);z-index:1000;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}.dialog{background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 70px var(--shadow)}.dialog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.dialog h2{font:600 22px 'Playfair Display',serif;margin:0}.close{background:transparent;border:0;color:var(--ivory);font-size:24px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}
     .notice{font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 14px}.empty{color:var(--muted);font-size:12px;padding:14px;border:1px dashed var(--line);border-radius:10px;text-align:center}
-    @media(max-width:800px){.layout{grid-template-columns:1fr;grid-template-rows:auto 54vh;height:auto;min-height:calc(100vh - 73px)}aside{border-right:0;border-bottom:1px solid var(--line);padding:15px}.intro p{margin-bottom:12px}.stats{margin-bottom:12px}.map-wrap{min-height:54vh}.map-hint{font-size:10px;bottom:12px}.house-list{grid-template-columns:1fr 1fr}}
+    @media(max-width:800px){.layout{grid-template-columns:1fr;grid-template-rows:auto 54vh;height:auto;min-height:calc(100vh - 73px)}.layout.board-collapsed{grid-template-columns:1fr;grid-template-rows:0 70vh;min-height:70vh}.layout.board-collapsed aside{display:none}.layout.board-collapsed .map-wrap{min-height:70vh}aside{border-right:0;border-bottom:1px solid var(--line);padding:15px}.intro p{margin-bottom:12px}.stats{margin-bottom:12px}.map-wrap{min-height:54vh}.map-hint{font-size:10px;bottom:12px}.house-list{grid-template-columns:1fr 1fr}}
     @media(max-width:460px){header{padding:12px}.brand h1{font-size:16px}.brand-mark{width:35px;height:35px}.status{font-size:10px}.grid2{grid-template-columns:1fr}.house-list{grid-template-columns:1fr}}
   </style>
 </head>
@@ -44,7 +44,7 @@
     <div class="brand"><div class="brand-mark">⌖</div><div><h1>HOUSE-TO-HOUSE MAP</h1><small>TERRITORY RECORD SYSTEM</small></div></div>
     <div class="header-right"><button class="map-chip" id="themeToggle" type="button" aria-label="Toggle light and dark mode">☾ Dark mode</button><span class="status" id="connectionStatus">● Connecting…</span></div>
   </header>
-  <main class="layout">
+  <main class="layout board-collapsed" id="mainLayout">
     <aside>
       <div class="intro"><p class="eyebrow">Territory workspace</p><h2>Every house.<br>Every visit.</h2><p>Organize householder records, map locations, and visit history in one place.</p></div>
       <div class="stats"><div class="stat"><strong id="totalCount">—</strong><span>HOUSEHOLDERS</span></div><div class="stat"><strong id="territoryCount">9</strong><span>TERRITORIES</span></div></div>
@@ -55,7 +55,7 @@
       <p class="notice">Tip: Press and hold on the map to place a new house pin. You can also paste a Google Maps link in the record form.</p>
     </aside>
     <section class="map-wrap">
-      <div class="map-tools"><div class="map-chip">⌖ &nbsp; Map view</div><button class="map-chip" id="locateBtn">◎ My location</button></div>
+      <div class="map-tools"><button class="map-chip" id="boardToggle" type="button">☰ Information board</button><button class="map-chip" id="locateBtn">◎ My location</button></div>
       <div id="map"></div>
       <div class="map-hint">Press and hold on a location to add a house</div>
     </section>
@@ -118,6 +118,7 @@ L.control.layers({'Satellite View':satelliteLayer,'Map View':streetLayer},null,{
 const markers = L.layerGroup().addTo(map);
 let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
 const $ = id => document.getElementById(id);
+$('boardToggle').addEventListener('click',()=>{const layout=$('mainLayout');layout.classList.toggle('board-collapsed');$('boardToggle').textContent=layout.classList.contains('board-collapsed')?'☰ Information board':'✕ Hide information board';setTimeout(()=>map.invalidateSize(),250)});
 const savedTheme=localStorage.getItem('hhmap-theme')||'light';
 document.documentElement.dataset.theme=savedTheme;
 function updateThemeButton(){$('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀ Light mode':'☾ Dark mode'}
