@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10251e">
+  <title>HOUSE-TO-HOUSE MAP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root{--bg:#0c1713;--panel:#14251e;--panel2:#1b3027;--line:#2c4438;--gold:#c8a96a;--ivory:#f3eedf;--muted:#a7b2a8;--green:#8da88f;--danger:#d88d7d}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ivory);font-family:'DM Sans',sans-serif}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}
+    .app{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;background:#101f19;border-bottom:1px solid var(--line);z-index:500}
+    .brand{display:flex;align-items:center;gap:12px}.brand-mark{width:40px;height:40px;border:1px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font-size:21px}
+    .brand h1{font:700 19px 'Playfair Display',serif;letter-spacing:.8px;margin:0}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.4px;margin-top:3px}
+    .header-right{display:flex;align-items:center;gap:10px}.status{font-size:11px;color:var(--green);border:1px solid var(--line);border-radius:30px;padding:7px 10px}
+    .layout{display:grid;grid-template-columns:340px 1fr;min-height:0;height:calc(100vh - 73px)}
+    aside{background:var(--panel);border-right:1px solid var(--line);padding:18px;overflow:auto}
+    .eyebrow{font-size:10px;letter-spacing:1.7px;color:var(--gold);text-transform:uppercase;margin:0 0 10px}
+    .intro h2{font:600 25px 'Playfair Display',serif;margin:0 0 7px}.intro p{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 18px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:20px}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px}.stat strong{font:700 23px 'Playfair Display',serif;color:var(--gold);display:block}.stat span{font-size:10px;color:var(--muted);letter-spacing:.6px}
+    label{display:block;color:var(--muted);font-size:11px;margin:0 0 6px}
+    input,select,textarea{width:100%;background:#0e1c16;color:var(--ivory);border:1px solid var(--line);border-radius:9px;padding:11px 12px;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:75px;resize:vertical}
+    .field{margin-bottom:12px}.btn{border:1px solid var(--gold);background:var(--gold);color:#17231b;padding:10px 14px;border-radius:9px;font-weight:700;font-size:12px}.btn.secondary{background:transparent;color:var(--ivory);border-color:var(--line)}.btn.full{width:100%}
+    .section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}.section-head h3{font:600 17px 'Playfair Display',serif;margin:0}
+    .house-list{display:grid;gap:8px}.house-item{background:#102019;border:1px solid var(--line);border-radius:10px;padding:11px;text-align:left;color:var(--ivory);width:100%}.house-item strong{display:block;font-size:12px}.house-item span{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+    .map-wrap{position:relative;min-width:0;background:#d8d6cc}#map{height:100%;width:100%;z-index:1}
+    .map-tools{position:absolute;z-index:400;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.map-tools>*{pointer-events:auto}
+    .map-chip{background:#10231c;color:var(--ivory);border:1px solid #45604e;border-radius:10px;padding:10px 12px;font-size:11px;box-shadow:0 5px 18px #0003}
+    .map-hint{position:absolute;z-index:400;bottom:18px;left:50%;transform:translateX(-50%);background:#10231ceF;color:var(--ivory);padding:10px 14px;border-radius:30px;font-size:11px;white-space:nowrap;border:1px solid #45604e}
+    .modal{display:none;position:fixed;inset:0;background:#0009;z-index:1000;align-items:center;justify-content:center;padding:14px}.modal.open{display:flex}.dialog{background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 70px #0008}.dialog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.dialog h2{font:600 22px 'Playfair Display',serif;margin:0}.close{background:transparent;border:0;color:var(--ivory);font-size:24px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;margin-top:16px}.actions button{flex:1}
+    .notice{font-size:11px;color:var(--muted);line-height:1.5;margin:8px 0 14px}.empty{color:var(--muted);font-size:12px;padding:14px;border:1px dashed var(--line);border-radius:10px;text-align:center}
+    @media(max-width:800px){.layout{grid-template-columns:1fr;grid-template-rows:auto 54vh;height:auto;min-height:calc(100vh - 73px)}aside{border-right:0;border-bottom:1px solid var(--line);padding:15px}.intro p{margin-bottom:12px}.stats{margin-bottom:12px}.map-wrap{min-height:54vh}.map-hint{font-size:10px;bottom:12px}.house-list{grid-template-columns:1fr 1fr}}
+    @media(max-width:460px){header{padding:12px}.brand h1{font-size:16px}.brand-mark{width:35px;height:35px}.status{font-size:10px}.grid2{grid-template-columns:1fr}.house-list{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><div class="brand-mark">⌖</div><div><h1>HOUSE-TO-HOUSE MAP</h1><small>TERRITORY RECORD SYSTEM</small></div></div>
+    <div class="header-right"><span class="status" id="connectionStatus">● Connecting…</span></div>
+  </header>
+  <main class="layout">
+    <aside>
+      <div class="intro"><p class="eyebrow">Territory workspace</p><h2>Every house.<br>Every visit.</h2><p>Organize householder records, map locations, and visit history in one place.</p></div>
+      <div class="stats"><div class="stat"><strong id="totalCount">—</strong><span>HOUSEHOLDERS</span></div><div class="stat"><strong id="territoryCount">9</strong><span>TERRITORIES</span></div></div>
+      <div class="field"><label for="territoryFilter">VIEW TERRITORY</label><select id="territoryFilter"><option value="ALL">All Territories</option><option value="1">Territory 1</option><option value="2">Territory 2</option><option value="3">Territory 3</option><option value="4">Territory 4</option><option value="5">Territory 5</option><option value="6">Territory 6</option><option value="7">Territory 7</option><option value="8">Territory 8</option><option value="9">Territory 9</option></select></div>
+      <button class="btn full" id="addHouseBtn">＋ Add Householder</button>
+      <div class="section-head"><h3>Householders</h3><button class="btn secondary" id="refreshBtn">Refresh</button></div>
+      <div id="houseList" class="house-list"><div class="empty">Connecting to your territory records…</div></div>
+      <p class="notice">Tip: Press and hold on the map to place a new house pin. You can also paste a Google Maps link in the record form.</p>
+    </aside>
+    <section class="map-wrap">
+      <div class="map-tools"><div class="map-chip">⌖ &nbsp; Map view</div><button class="map-chip" id="locateBtn">◎ My location</button></div>
+      <div id="map"></div>
+      <div class="map-hint">Press and hold on a location to add a house</div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="houseModal">
+ <div class="dialog">
+  <div class="dialog-top"><h2 id="modalTitle">New Householder</h2><button class="close" id="closeModal">×</button></div>
+  <form id="houseForm">
+   <input type="hidden" id="latitude"><input type="hidden" id="longitude">
+   <div class="field"><label for="houseName">NAME OF HOUSEHOLDER *</label><input id="houseName" required placeholder="Enter full name"></div>
+   <div class="grid2">
+    <div class="field"><label for="gender">GENDER</label><select id="gender"><option value="">Select</option><option>Babae</option><option>Lalaki</option></select></div>
+    <div class="field"><label for="civilStatus">CIVIL STATUS</label><select id="civilStatus"><option value="">Select</option><option>Married</option><option>Single</option><option>Widow</option></select></div>
+   </div>
+   <div class="field"><label for="occupation">OCCUPATION</label><select id="occupation"><option value="">Select</option><option>Housewife</option><option>Farmer</option><option>Student</option><option>Teacher</option><option>Engineer</option><option>Others</option></select></div>
+   <div class="field" id="otherOccupationField" hidden><label for="otherOccupation">SPECIFY OCCUPATION</label><input id="otherOccupation"></div>
+   <div class="field"><label for="mapLink">GOOGLE MAPS LINK (optional)</label><input id="mapLink" placeholder="Paste a Google Maps link"></div>
+   <div class="grid2"><div class="field"><label for="territory">TERRITORY</label><select id="territory"><option value="1">Territory 1</option><option value="2">Territory 2</option><option value="3">Territory 3</option><option value="4">Territory 4</option><option value="5">Territory 5</option><option value="6">Territory 6</option><option value="7">Territory 7</option><option value="8">Territory 8</option><option value="9">Territory 9</option></select></div><div class="field"><label>PIN COORDINATES</label><input id="coordinateDisplay" disabled placeholder="Choose a map location"></div></div>
+   <div class="field"><label for="generalRemarks">GENERAL REMARKS</label><textarea id="generalRemarks" placeholder="Additional information…"></textarea></div>
+   <p class="notice" id="formNotice">Your record will be saved to the selected territory spreadsheet.</p>
+   <div class="actions"><button type="button" class="btn secondary" id="cancelModal">Cancel</button><button type="submit" class="btn" id="saveHouseBtn">Save Householder</button></div>
+  </form>
+ </div>
+</div>
+
+<div class="modal" id="detailModal">
+ <div class="dialog"><div class="dialog-top"><h2 id="detailName">Householder</h2><button class="close" id="closeDetail">×</button></div>
+ <div id="detailBody"></div>
+ <div class="section-head"><h3>Visit history</h3></div>
+ <form id="visitForm">
+  <input type="hidden" id="visitHouseId"><input type="hidden" id="visitTerritory">
+  <div class="grid2"><div class="field"><label for="visitDate">DATE</label><input type="date" id="visitDate" required></div><div class="field"><label for="publisher">PUBLISHER</label><input id="publisher" placeholder="Publisher name"></div></div>
+  <div class="field"><label for="visitNotes">NOTES</label><textarea id="visitNotes" placeholder="Visit notes…"></textarea></div>
+  <div class="field"><label for="visitRemarks">REMARKS</label><select id="visitRemarks"><option>First Visit</option><option>Return Visit</option><option>Bible Study</option><option>Not at Home</option></select></div>
+  <button class="btn full" type="submit">＋ Add Visit</button>
+ </form>
+ </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzSu12wZybhP_Bu8ipaPKI1PPIvE9k-kG-azArNqqgdLXSKJe2mjCA5fKPKpMub0mWr0Q/exec';
+const map = L.map('map',{zoomControl:true}).setView([12.0,121.0],6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+const markers = L.layerGroup().addTo(map);
+let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
+const $ = id => document.getElementById(id);
+function setStatus(text,ok=true){$('connectionStatus').textContent=(ok?'● ':'○ ')+text;$('connectionStatus').style.color=ok?'#a8c3a3':'#e0a08f'}
+function jsonp(params){
+ return new Promise((resolve,reject)=>{
+  const callback='cb_'+Math.random().toString(36).slice(2);
+  const script=document.createElement('script'); const query=new URLSearchParams({...params,callback});
+  const timer=setTimeout(()=>{cleanup();reject(new Error('Request timed out'))},18000);
+  function cleanup(){clearTimeout(timer);delete window[callback];script.remove()}
+  window[callback]=data=>{cleanup();resolve(data)};
+  script.onerror=()=>{cleanup();reject(new Error('Could not reach backend'))};
+  script.src=API_URL+'?'+query.toString();document.body.appendChild(script);
+ });
+}
+async function api(action,values={}){return jsonp({action,...values})}
+function normaliseHouse(h){
+ return {...h,houseId:h.houseId||h.HouseID||h.id||'',name:h.name||h.householder||h.Householder||h.Name||'Unnamed householder',
+ territory:String(h.territory||h.Territory||'1'),latitude:Number(h.latitude||h.Latitude||0),longitude:Number(h.longitude||h.Longitude||0),
+ mapLink:h.mapLink||h['Map Link']||'',gender:h.gender||h.Gender||'',civilStatus:h.civilStatus||h['Civil Status']||'',
+ occupation:h.occupation||h.Occupation||'',generalRemarks:h.generalRemarks||h['General Remarks']||''};
+}
+async function loadHouses(){
+ $('houseList').innerHTML='<div class="empty">Loading records…</div>';
+ try{
+  const territory=$('territoryFilter').value;
+  const result=await api('getHouses',{territory});
+  if(!result||result.success===false)throw new Error(result?.message||'Unable to load records');
+  houses=(result.houses||result.data||[]).map(normaliseHouse);
+  renderHouses();setStatus('Backend connected');
+ }catch(err){setStatus('Connection issue',false);$('houseList').innerHTML='<div class="empty">Could not load records. Check your internet connection and backend deployment.</div>';console.error(err)}
+}
+function renderHouses(){
+ markers.clearLayers();const list=$('houseList');list.innerHTML='';
+ const visible=houses.filter(h=>h.latitude&&h.longitude);
+ visible.forEach(h=>{
+  const marker=L.marker([h.latitude,h.longitude]).addTo(markers);
+  marker.bindTooltip(h.name);marker.on('click',()=>showDetails(h));
+ });
+ houses.forEach(h=>{
+  const b=document.createElement('button');b.className='house-item';b.innerHTML='<strong></strong><span></span>';
+  b.querySelector('strong').textContent=h.name;b.querySelector('span').textContent='Territory '+h.territory+(h.occupation?' · '+h.occupation:'');
+  b.onclick=()=>{if(h.latitude&&h.longitude)map.setView([h.latitude,h.longitude],17);showDetails(h)};list.appendChild(b);
+ });
+ if(!houses.length)list.innerHTML='<div class="empty">No householder records found for this view.</div>';
+ $('totalCount').textContent=houses.length;
+}
+function openHouseModal(lat,lng){
+ pendingPin={lat,lng};$('houseForm').reset();$('latitude').value=lat||'';$('longitude').value=lng||'';
+ $('coordinateDisplay').value=lat&&lng?lat.toFixed(5)+', '+lng.toFixed(5):'No pin selected';
+ $('territory').value=$('territoryFilter').value==='ALL'?'1':$('territoryFilter').value;
+ $('modalTitle').textContent='New Householder';$('houseModal').classList.add('open');
+}
+function closeHouseModal(){$('houseModal').classList.remove('open')}
+$('addHouseBtn').onclick=()=>openHouseModal(null,null);
+$('closeModal').onclick=$('cancelModal').onclick=closeHouseModal;
+$('territoryFilter').onchange=loadHouses;$('refreshBtn').onclick=loadHouses;
+$('occupation').onchange=()=>{$('otherOccupationField').hidden=$('occupation').value!=='Others'};
+$('mapLink').addEventListener('change',()=>{
+ const value=$('mapLink').value.trim();const match=value.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||value.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/)||value.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+ if(match){const lat=Number(match[1]),lng=Number(match[2]);$('latitude').value=lat;$('longitude').value=lng;$('coordinateDisplay').value=lat.toFixed(5)+', '+lng.toFixed(5);map.setView([lat,lng],17);pendingPin={lat,lng}}
+});
+$('houseForm').onsubmit=async e=>{
+ e.preventDefault();const btn=$('saveHouseBtn');btn.disabled=true;btn.textContent='Saving…';
+ const data={territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value==='Others'?$ ('otherOccupation').value:$('occupation').value,mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,generalRemarks:$('generalRemarks').value};
+ try{const r=await api('saveHouse',data);if(!r||r.success===false)throw new Error(r?.message||'Save failed');closeHouseModal();await loadHouses();setStatus('Householder saved')}
+ catch(err){alert('Hindi na-save ang record: '+err.message);console.error(err)}
+ finally{btn.disabled=false;btn.textContent='Save Householder'}
+};
+function showDetails(h){
+ activeHouse=h;$('detailName').textContent=h.name;$('visitHouseId').value=h.houseId;$('visitTerritory').value=h.territory;
+ $('detailBody').innerHTML='';const lines=[['Gender',h.gender],['Civil status',h.civilStatus],['Occupation',h.occupation],['Territory','Territory '+h.territory],['Remarks',h.generalRemarks]];
+ lines.forEach(([k,v])=>{if(v){const p=document.createElement('p');p.className='notice';p.textContent=k+': '+v;$('detailBody').appendChild(p)}});
+ if(h.mapLink){const a=document.createElement('a');a.href=h.mapLink;a.target='_blank';a.rel='noopener';a.textContent='Open Google Maps location';a.style.color='var(--gold)';$('detailBody').appendChild(a)}
+ const visits=h.visits||h.visitHistory||[];if(visits.length){visits.forEach(v=>{const p=document.createElement('p');p.className='notice';p.textContent=[v.date||v.Date,v.publisher||v.Publisher,v.remarks||v.Remarks,v.notes||v.Notes].filter(Boolean).join(' · ');$('detailBody').appendChild(p)})}else{const p=document.createElement('p');p.className='notice';p.textContent='No visit history returned yet.';$('detailBody').appendChild(p)}
+ $('visitDate').value=new Date().toISOString().slice(0,10);$('detailModal').classList.add('open');
+}
+$('closeDetail').onclick=()=>$('detailModal').classList.remove('open');
+$('visitForm').onsubmit=async e=>{
+ e.preventDefault();try{const r=await api('addVisit',{territory:$('visitTerritory').value,houseId:$('visitHouseId').value,date:$('visitDate').value,publisher:$('publisher').value,notes:$('visitNotes').value,remarks:$('visitRemarks').value});if(!r||r.success===false)throw new Error(r?.message||'Visit save failed');alert('Visit record added.');$('visitForm').reset();$('visitDate').value=new Date().toISOString().slice(0,10);await loadHouses()}catch(err){alert('Hindi naidagdag ang visit: '+err.message)}
+};
+$('locateBtn').onclick=()=>{if(!navigator.geolocation){alert('Location is not supported on this device.');return}navigator.geolocation.getCurrentPosition(pos=>map.setView([pos.coords.latitude,pos.coords.longitude],16),()=>alert('Allow location access in your browser settings.'))};
+function startHold(e){if(e.target.closest('.leaflet-control'))return;const p=e.latlng;holdTimer=setTimeout(()=>{openHouseModal(p.lat,p.lng)},650)}
+function cancelHold(){if(holdTimer){clearTimeout(holdTimer);holdTimer=null}}
+map.on('mousedown',startHold);map.on('mouseup',cancelHold);map.on('mousemove',cancelHold);
+map.on('touchstart',startHold);map.on('touchend',cancelHold);map.on('touchmove',cancelHold);
+loadHouses();
+</script>
+</body>
+</html>
