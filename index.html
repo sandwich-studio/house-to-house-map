@@ -252,6 +252,7 @@ function detectTerritory(lat,lng){
  return '';
 }
 function openHouseModal(lat,lng){
+ editingHouseId=null;$('modalTitle').textContent='New Householder';$('saveHouseBtn').textContent='Save Householder';$('formNotice').textContent='Your record will be saved to the selected territory spreadsheet.';
  pendingPin={lat,lng};$('houseForm').reset();$('latitude').value=lat||'';$('longitude').value=lng||'';
  $('coordinateDisplay').value=lat!==null&&lng!==null?lat.toFixed(5)+', '+lng.toFixed(5):'No pin selected';
  const detected=lat!==null&&lng!==null?detectTerritory(lat,lng):'';
@@ -286,7 +287,7 @@ $('mapLink').addEventListener('change',()=>{
 $('houseForm').onsubmit=async e=>{
  e.preventDefault();const btn=$('saveHouseBtn');btn.disabled=true;btn.textContent=editingHouseId?'Updating…':'Saving…';
  const data={houseId:editingHouseId||'',territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value,otherOccupation:$('occupation').value==='Others'?$('otherOccupation').value:'',mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,remarks:$('generalRemarks').value,generalRemarks:$('generalRemarks').value};
- try{const r=await api(editingHouseId?'editHouse':'saveHouse',data);if(!r||r.success===false)throw new Error(r?.error||r?.message||'Save failed');editingHouseId=null;closeHouseModal();await loadHouses();setStatus(editingHouseId?'Householder updated':'Householder saved')}
+ try{const isEditing=!!editingHouseId;const r=await api(isEditing?'editHouse':'saveHouse',data);if(!r||r.success===false)throw new Error(r?.error||r?.message||'Save failed');closeHouseModal();await loadHouses();setStatus(isEditing?'Householder updated':'Householder saved')}
  catch(err){alert('Hindi na-save ang record: '+err.message);console.error(err)}
  finally{btn.disabled=false;btn.textContent='Save Householder'}
 };
