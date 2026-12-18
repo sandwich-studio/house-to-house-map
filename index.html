@@ -86,6 +86,7 @@
 <div class="modal" id="detailModal">
  <div class="dialog"><div class="dialog-top"><h2 id="detailName">Householder</h2><button class="close" id="closeDetail">×</button></div>
  <div id="detailBody"></div>
+ <div class="actions" id="recordActions"><button type="button" class="btn secondary" id="editHouseBtn">✎ Edit Record</button><button type="button" class="btn" id="deleteHouseBtn" style="background:var(--danger);border-color:var(--danger)">⌫ Delete Record</button></div>
  <div class="section-head"><h3>Visit history</h3></div>
  <form id="visitForm">
   <input type="hidden" id="visitHouseId"><input type="hidden" id="visitTerritory">
@@ -150,7 +151,7 @@ satelliteLayer.on('tileerror',()=>{
 });
 let currentMapLayer='satellite';
 const markers = L.layerGroup().addTo(map);
-let houses=[], pendingPin=null, holdTimer=null, activeHouse=null;
+let houses=[], pendingPin=null, holdTimer=null, activeHouse=null, editingHouseId=null;
 const $ = id => document.getElementById(id);
 $('zoomInBtn').addEventListener('click',()=>map.zoomIn());
 $('zoomOutBtn').addEventListener('click',()=>map.zoomOut());
@@ -257,7 +258,23 @@ function openHouseModal(lat,lng){
  $('territory').value=detected||($('territoryFilter').value==='ALL'?'1':$('territoryFilter').value);
  $('modalTitle').textContent='New Householder';$('houseModal').classList.add('open');
 }
-function closeHouseModal(){$('houseModal').classList.remove('open')}
+function closeHouseModal(){$('houseModal').classList.remove('open');editingHouseId=null}
+function editActiveHouse(){
+ if(!activeHouse)return;const h=activeHouse;editingHouseId=h.houseId;
+ $('houseForm').reset();$('houseName').value=h.name||'';$('gender').value=h.gender||'';$('civilStatus').value=h.civilStatus||'';
+ $('occupation').value=h.occupation||'';$('otherOccupationField').hidden=$('occupation').value!=='Others';$('otherOccupation').value=h.otherOccupation||'';
+ $('mapLink').value=h.mapLink||'';$('territory').value=h.territory||'1';$('latitude').value=h.latitude||'';$('longitude').value=h.longitude||'';
+ $('coordinateDisplay').value=h.latitude&&h.longitude?Number(h.latitude).toFixed(5)+', '+Number(h.longitude).toFixed(5):'No pin selected';$('generalRemarks').value=h.generalRemarks||h.remarks||'';
+ $('modalTitle').textContent='Edit Householder';$('formNotice').textContent='Changes will update the existing householder record.';$('saveHouseBtn').textContent='Update Record';$('detailModal').classList.remove('open');$('houseModal').classList.add('open');
+}
+$('editHouseBtn').onclick=editActiveHouse;
+$('deleteHouseBtn').onclick=async()=>{
+ if(!activeHouse)return;const h=activeHouse;
+ if(!confirm('Delete '+h.name+' from Territory '+h.territory+'? This will permanently remove the householder record and its visit history.'))return;
+ const btn=$('deleteHouseBtn');btn.disabled=true;btn.textContent='Deleting…';
+ try{const r=await api('deleteHouse',{houseId:h.houseId,territory:h.territory});if(!r||r.success===false)throw new Error(r?.error||r?.message||'Delete failed');$('detailModal').classList.remove('open');activeHouse=null;await loadHouses();setStatus('Householder deleted')}
+ catch(err){alert('Hindi nabura ang record: '+err.message);console.error(err)}finally{btn.disabled=false;btn.textContent='⌫ Delete Record'}
+};
 $('addHouseBtn').onclick=()=>openHouseModal(null,null);
 $('closeModal').onclick=$('cancelModal').onclick=closeHouseModal;
 $('territoryFilter').onchange=loadHouses;$('refreshBtn').onclick=loadHouses;
@@ -267,9 +284,9 @@ $('mapLink').addEventListener('change',()=>{
  if(match){const lat=Number(match[1]),lng=Number(match[2]);$('latitude').value=lat;$('longitude').value=lng;$('coordinateDisplay').value=lat.toFixed(5)+', '+lng.toFixed(5);const detected=detectTerritory(lat,lng);if(detected)$('territory').value=detected;map.setView([lat,lng],17);pendingPin={lat,lng}}
 });
 $('houseForm').onsubmit=async e=>{
- e.preventDefault();const btn=$('saveHouseBtn');btn.disabled=true;btn.textContent='Saving…';
- const data={territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value,otherOccupation:$('occupation').value==='Others'?$('otherOccupation').value:'',mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,remarks:$('generalRemarks').value,generalRemarks:$('generalRemarks').value};
- try{const r=await api('saveHouse',data);if(!r||r.success===false)throw new Error(r?.error||r?.message||'Save failed');closeHouseModal();await loadHouses();setStatus('Householder saved')}
+ e.preventDefault();const btn=$('saveHouseBtn');btn.disabled=true;btn.textContent=editingHouseId?'Updating…':'Saving…';
+ const data={houseId:editingHouseId||'',territory:$('territory').value,householder:$('houseName').value.trim(),name:$('houseName').value.trim(),gender:$('gender').value,civilStatus:$('civilStatus').value,occupation:$('occupation').value,otherOccupation:$('occupation').value==='Others'?$('otherOccupation').value:'',mapLink:$('mapLink').value.trim(),latitude:$('latitude').value,longitude:$('longitude').value,remarks:$('generalRemarks').value,generalRemarks:$('generalRemarks').value};
+ try{const r=await api(editingHouseId?'editHouse':'saveHouse',data);if(!r||r.success===false)throw new Error(r?.error||r?.message||'Save failed');editingHouseId=null;closeHouseModal();await loadHouses();setStatus(editingHouseId?'Householder updated':'Householder saved')}
  catch(err){alert('Hindi na-save ang record: '+err.message);console.error(err)}
  finally{btn.disabled=false;btn.textContent='Save Householder'}
 };
